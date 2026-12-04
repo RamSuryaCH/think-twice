@@ -94,11 +94,12 @@ def ordered_unique(items):
     return list(dict.fromkeys(items))
 
 
-PREFERRED_ORDER = ('baseline', 'cot', 'think-twice')
+PREFERRED_ORDER = ('baseline', 'cot', 'think-twice', 'think-twice-lite')
+THINK_TWICE_CONDITIONS = ('think-twice', 'think-twice-lite')
 
 
 def condition_order(rows):
-    """Conditions present in rows, as columns: baseline, cot, think-twice, then any others in file order."""
+    """Conditions present in rows, as columns: baseline, cot, think-twice, think-twice-lite, then any others in file order."""
     rank = {c: i for i, c in enumerate(PREFERRED_ORDER)}
     present = ordered_unique(r['condition'] for r in rows)
     return sorted(present, key=lambda c: rank.get(c, len(rank)))
@@ -119,9 +120,9 @@ def category_accuracy(rows, condition, category):
     return statistics.fmean(per_run) if per_run else None
 
 
-def think_twice_section(rows):
-    """First impulse versus final answer, for think-twice rows where both parsed."""
-    tt = [r for r in rows if r['condition'] == 'think-twice' and is_ok(r)]
+def think_twice_section(rows, condition='think-twice'):
+    """First impulse versus final answer, for rows of one think-twice condition where both parsed."""
+    tt = [r for r in rows if r['condition'] == condition and is_ok(r)]
     if not tt:
         return None
     paired = [r for r in tt if r.get('first_impulse') is not None and r.get('final_answer') is not None
@@ -169,12 +170,14 @@ def build_report(rows, meta=None):
     out = ['# Eval summary', '']
 
     if meta:
+        skill_line = f"- Skill sha256 {str(meta.get('skill_sha256'))[:12]}"
+        if meta.get('skill_lite_sha256'):
+            skill_line += f", lite skill sha256 {str(meta.get('skill_lite_sha256'))[:12]}"
         out += [f"- Model: {meta.get('model')} (Ollama {meta.get('ollama_version')})",
                 f"- Temperature {meta.get('temperature')}, num_ctx {meta.get('num_ctx')}, "
                 f"num_predict {meta.get('num_predict')}",
                 f"- Runs {meta.get('runs')}, seeds {meta.get('seeds')}",
-                f"- Skill sha256 {str(meta.get('skill_sha256'))[:12]}, "
-                f"tasks sha256 {str(meta.get('tasks_sha256'))[:12]}",
+                skill_line + f", tasks sha256 {str(meta.get('tasks_sha256'))[:12]}",
                 f"- Date {meta.get('date')}", '']
     else:
         out += ['(no meta file found)', '']
@@ -210,10 +213,11 @@ def build_report(rows, meta=None):
     body = [[cat] + [fmt(category_accuracy(rows, c, cat), 3) for c in conditions] for cat in categories]
     out += [md_table(['Category'] + conditions, body), '']
 
-    if 'think-twice' in conditions:
-        section = think_twice_section(rows)
-        if section:
-            out += ['## Think-twice: first impulse vs final answer', '', section, '']
+    for cond in THINK_TWICE_CONDITIONS:
+        if cond in conditions:
+            section = think_twice_section(rows, cond)
+            if section:
+                out += [f'## {cond}: first impulse vs final answer', '', section, '']
 
     out += ['## Paired per-task correct counts (correct / runs)', '',
             paired_section(rows, conditions), '']

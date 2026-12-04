@@ -4,7 +4,9 @@ A portable [Agent Skill](https://agentskills.io/specification) that makes an age
 
 Off Campus code: `PXKN2X`
 
-The skill is one file, `skills/think-twice/SKILL.md`. It works in Claude Code, Cursor, Kiro, and Codex, and in any other agent that loads the Agent Skills `SKILL.md` format.
+The main skill is one file, `skills/think-twice/SKILL.md`. It works in Claude Code, Cursor, Kiro, and Codex, and in any other agent that loads the Agent Skills `SKILL.md` format.
+
+`skills/think-twice-lite/SKILL.md` is a compact sibling (about 150–300 tokens of body text) for smaller models or a tight context window. It keeps the same core moves and a strict final-answer block, and drops the long prose. It is a separate skill folder so the main `SKILL.md` stays portable and unchanged; the eval harness can also send the lite file on its own. Install either or both; see [docs/install.md](docs/install.md).
 
 This is not a process takeover. It does not create git worktrees, commits, or tickets unless you ask. If you already use [obra/superpowers](https://github.com/obra/superpowers), [mattpocock/skills](https://github.com/mattpocock/skills), or [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), keep them. This skill owns the quality of the reasoning; those tools can still own interviews, planning format, or coding style.
 
@@ -45,17 +47,18 @@ Worked transcripts are in [`examples/`](examples/). Each file is marked as **ill
 
 ## Eval
 
-[`eval/`](eval/) compares three conditions on the same 16 short tasks, the same local model, and the same seeds:
+[`eval/`](eval/) compares four conditions on the same 16 short tasks, the same local model, and the same seeds:
 
 - **baseline** — the task prompt only
 - **cot** — the task prompt plus "Think step by step before answering."
-- **think-twice** — the skill in the system message, then the task prompt
+- **think-twice** — the full skill in the system message, then the task prompt
+- **think-twice-lite** — the compact skill in the system message, then the task prompt
 
 Tasks cover planted debugging bugs, ambiguous specs, estimation traps, and code-review bugs. Each item has an objective answer key. Grading is deterministic (no judge model). Metrics are correctness, how often the final answer differs from the stated first impulse and whether that change helped, how often the response mentions the evidence in the prompt, and prompt tokens, completion tokens, and wall time.
 
 On `llama3.2:3b`, think-twice was less accurate and used more tokens than a no-skill baseline and a step-by-step control. Results, method, machine, and date: [eval/RESULTS.md](eval/RESULTS.md). Raw traces: [eval/results/raw.jsonl](eval/results/raw.jsonl).
 
-The published numbers come from `llama3.2:3b` on a local Ollama server. A 3B model is a weak test. Larger models may differ. The results do not claim that think-twice beats a baseline or any other skill unless the numbers in `RESULTS.md` show it.
+The published numbers come from `llama3.2:3b` on a local Ollama server. A 3B model is a weak test. Larger models may differ. The results do not claim that either skill variant improves answers, or beats a baseline or any other skill, unless the numbers in `RESULTS.md` show it.
 
 Rerun:
 

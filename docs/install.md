@@ -54,6 +54,19 @@ cp -r skills/think-twice ~/.agents/skills/
 
 Codex scans `.agents/skills` from the working directory up to the repository root, and `~/.agents/skills` for user-wide skills. Restart Codex if the skill does not show up. Source: [Build skills](https://learn.chatgpt.com/docs/build-skills).
 
+
+## think-twice-lite
+
+`skills/think-twice-lite/` is a compact sibling of the main skill, for smaller models or a tight context window. It is a separate Agent Skills folder (`name: think-twice-lite`), so the main `SKILL.md` stays the full portable skill and does not have to be split at install time.
+
+Copy that folder instead of, or as well as, `skills/think-twice/`. The paths are the same, with `think-twice-lite` as the folder name:
+
+```bash
+cp -r skills/think-twice-lite ~/.claude/skills/
+# or ~/.cursor/skills/  ~/.kiro/skills/  ~/.agents/skills/
+```
+
+Invoke it as `/think-twice-lite` (Claude Code, Cursor, Kiro) or `$think-twice-lite` (Codex).
 ## Notes
 
 - The frontmatter fields `license`, `compatibility` and `metadata` are optional in the spec. If a tool complains about one, delete that line; nothing in the body depends on them.
