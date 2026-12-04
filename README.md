@@ -53,7 +53,7 @@ Worked transcripts are in [`examples/`](examples/). Each file is marked as **ill
 
 Tasks cover planted debugging bugs, ambiguous specs, estimation traps, and code-review bugs. Each item has an objective answer key. Grading is deterministic (no judge model). Metrics are correctness, how often the final answer differs from the stated first impulse and whether that change helped, how often the response mentions the evidence in the prompt, and prompt tokens, completion tokens, and wall time.
 
-Results, method, machine, and date: [eval/RESULTS.md](eval/RESULTS.md). Raw traces: [eval/results/raw.jsonl](eval/results/raw.jsonl).
+On `llama3.2:3b`, think-twice was less accurate and used more tokens than a no-skill baseline and a step-by-step control. Results, method, machine, and date: [eval/RESULTS.md](eval/RESULTS.md). Raw traces: [eval/results/raw.jsonl](eval/results/raw.jsonl).
 
 The published numbers come from `llama3.2:3b` on a local Ollama server. A 3B model is a weak test. Larger models may differ. The results do not claim that think-twice beats a baseline or any other skill unless the numbers in `RESULTS.md` show it.
 
