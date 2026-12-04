@@ -14,12 +14,14 @@
   "conditions": [
     "baseline",
     "cot",
-    "think-twice"
+    "think-twice",
+    "think-twice-lite"
   ],
   "condition_definitions": {
     "baseline": "Task prompt only, sent as a single user message.",
     "cot": "Task prompt plus \"Think step by step before answering.\" as a single user message. No skill: a control for the step-by-step instruction.",
-    "think-twice": "SKILL.md (frontmatter removed) as a system prompt, with the harness note, followed by the task prompt as a user message."
+    "think-twice": "SKILL.md (frontmatter removed) as a system prompt, with the harness note, followed by the task prompt as a user message.",
+    "think-twice-lite": "skills/think-twice-lite/SKILL.md (frontmatter removed) as a system prompt, with the same harness note, followed by the task prompt as a user message."
   },
   "limit": null,
   "host": "http://localhost:11434",
@@ -28,5 +30,7 @@
   "ollama_version": "0.40.18",
   "date": "2026-12-04T11:00:01+00:00",
   "skill_sha256": "028af3f0e5926be499af780bba83b8ca4c197d52a02bb2a5c5d295128aaf54ba",
-  "tasks_sha256": "00d0e6a7a97178e8b0266eac69b326a501645346d17b23d1fd3ace0ab2b849b6"
+  "tasks_sha256": "00d0e6a7a97178e8b0266eac69b326a501645346d17b23d1fd3ace0ab2b849b6",
+  "updated": "2026-12-04T17:26:29+05:30",
+  "skill_lite_sha256": "6e2de3f91a307191142786eca74228b6beeac21e25fd8ebb8ea658e93b7cb1c9"
 }
