@@ -2,8 +2,6 @@
 
 A portable [Agent Skill](https://agentskills.io/specification) that makes an agent write down its first impulse, consider at least two different hypotheses, label confidence, and check the answer before acting. It then reports whether the final answer changed from that first impulse.
 
-Off Campus code: `PXKN2X`
-
 The main skill is one file, `skills/think-twice/SKILL.md`. It works in Claude Code, Cursor, Kiro, and Codex, and in any other agent that loads the Agent Skills `SKILL.md` format.
 
 `skills/think-twice-lite/SKILL.md` is a compact sibling (about 150–300 tokens of body text) for smaller models or a tight context window. It keeps the same core moves and a strict final-answer block, and drops the long prose. It is a separate skill folder so the main `SKILL.md` stays portable and unchanged; the eval harness can also send the lite file on its own. Install either or both; see [docs/install.md](docs/install.md).
