@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+eval/results/smoke*
+eval/results/*.meta.json.bak

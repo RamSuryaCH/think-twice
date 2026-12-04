@@ -1,0 +1,91 @@
+# think-twice
+
+A portable [Agent Skill](https://agentskills.io/specification) that makes an agent write down its first impulse, consider at least two different hypotheses, label confidence, and check the answer before acting. It then reports whether the final answer changed from that first impulse.
+
+Off Campus code: `PXKN2X`
+
+The skill is one file, `skills/think-twice/SKILL.md`. It works in Claude Code, Cursor, Kiro, and Codex, and in any other agent that loads the Agent Skills `SKILL.md` format.
+
+This is not a process takeover. It does not create git worktrees, commits, or tickets unless you ask. If you already use [obra/superpowers](https://github.com/obra/superpowers), [mattpocock/skills](https://github.com/mattpocock/skills), or [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), keep them. This skill owns the quality of the reasoning; those tools can still own interviews, planning format, or coding style.
+
+## The loop
+
+1. **Orient.** Read the request and the real context. Restate the goal and a success check.
+2. **First impulse.** Record the answer you would have given immediately.
+3. **Diverge.** Write at least two hypotheses that differ in behaviour, design, or cause, each with evidence and a way it could be wrong.
+4. **Critique.** Attack the hypotheses with evidence. Drop what the facts rule out.
+5. **Choose.** Pick one, or ask the user when the work would differ. Label the choice **Certain**, **Likely**, or **Guessing**, and say what would change your mind.
+6. **Verify.** Look up names and APIs. Run the cheapest real check that could prove you wrong.
+7. **Act, then reflect.** Do the work. Report the mode, the first impulse, the choice, the delta, and what was verified.
+
+Modes:
+
+- **Light** — the request is already clear and the change is small. State assumptions, do the work, verify if a cheap check exists. Skip the full loop.
+- **Standard** — the default for features, bug fixes, design choices, and non-trivial questions.
+- **Deep** — architecture, security, data loss, or ambiguous intent. At least three hypotheses and a stronger check.
+
+If the choice matches the first impulse, say so. A loop that always agrees with the first impulse is a warning, not a success.
+
+## Install
+
+Copy `skills/think-twice/` into the skills folder your tool reads. Paths below are from each tool's documentation as of 4 December 2026. Step-by-step commands and sources: [docs/install.md](docs/install.md).
+
+| Tool | User-level folder |
+|------|-------------------|
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/think-twice/` |
+| [Cursor](https://cursor.com/docs/skills) | `~/.cursor/skills/think-twice/` |
+| [Kiro](https://kiro.dev/docs/skills/) | `~/.kiro/skills/think-twice/` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills/think-twice/` |
+
+I have not verified these installs inside each tool.
+
+## Examples
+
+Worked transcripts are in [`examples/`](examples/). Each file is marked as **illustrative** (written by hand) or **real** (raw model output).
+
+## Eval
+
+[`eval/`](eval/) compares three conditions on the same 16 short tasks, the same local model, and the same seeds:
+
+- **baseline** — the task prompt only
+- **cot** — the task prompt plus "Think step by step before answering."
+- **think-twice** — the skill in the system message, then the task prompt
+
+Tasks cover planted debugging bugs, ambiguous specs, estimation traps, and code-review bugs. Each item has an objective answer key. Grading is deterministic (no judge model). Metrics are correctness, how often the final answer differs from the stated first impulse and whether that change helped, how often the response mentions the evidence in the prompt, and prompt tokens, completion tokens, and wall time.
+
+Results, method, machine, and date: [eval/RESULTS.md](eval/RESULTS.md). Raw traces: [eval/results/raw.jsonl](eval/results/raw.jsonl).
+
+The published numbers come from `llama3.2:3b` on a local Ollama server. A 3B model is a weak test. Larger models may differ. The results do not claim that think-twice beats a baseline or any other skill unless the numbers in `RESULTS.md` show it.
+
+Rerun:
+
+```bash
+python3 -m unittest discover -s eval
+python3 eval/run.py && python3 eval/summarize.py
+```
+
+Or `make test` and `make eval` if you have make. The runner resumes from rows already in `eval/results/raw.jsonl`. Default settings are in `eval/run.py`: five seeds (1–5), temperature 0.7, `num_ctx` 6144.
+
+## Credits
+
+The loop draws ideas from, and is meant to sit alongside:
+
+- [obra/superpowers](https://github.com/obra/superpowers) (MIT) — prepare before acting, read the repo first, and do not claim success without a fresh check.
+- [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) — facts are the agent's job; product decisions are the user's. No process lock-in.
+- [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) (README states MIT) — smallest design that works, edits that trace to the request, a verifiable goal.
+
+The wording here is original. Nothing was copied from those projects beyond what their licences already allow.
+
+The `SKILL.md` format follows the [Agent Skills specification](https://agentskills.io/specification).
+
+## Status
+
+v0.1.0. What is not verified:
+
+- Install and auto-invocation in Claude Code, Cursor, Kiro, and Codex. The paths above are from their public docs, not from a test in each app.
+- Behaviour on models larger than 3B.
+- Production use as a default skill.
+
+## License
+
+[MIT](LICENSE), copyright 2026 Ram Surya Chelluboyina.
