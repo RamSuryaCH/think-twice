@@ -134,3 +134,28 @@ The full skill used about 10.6× the prompt tokens of baseline and about 3.7× t
 - Grounding and verification metrics are lexical.
 - First-impulse parse rate is lower for lite, so the delta comparison is thinner.
 - Install behaviour in Claude Code, Cursor, Kiro, and Codex was not part of this eval.
+
+## Stronger models through Kiro CLI (2026-12-04)
+
+This run tests the same skill on stronger models without paid API spend, through the Kiro CLI (v3 engine) signed in on the author's Kiro plan. Same 16 tasks, same four conditions, same grading code as the Ollama run above. Raw rows and a per-model summary are in `eval/results/kiro-haiku-5.5/` and `eval/results/kiro-sonnet-5.5/`.
+
+**How it differs from the Ollama run.** Kiro's chat has no system prompt slot, so for the two skill conditions the harness note and the skill text are placed at the start of the single user message, followed by the task. Kiro adds its own agent system prompt and tool definitions (about 7–8k tokens), so the prompt cannot be isolated. Each call ran in an empty temporary directory with no tools trusted (`--trust-tools=`). Temperature and seed are not controllable, so the `temperature`, `seed`, `num_ctx` and `num_predict` fields in `meta.json` and the summaries are leftovers from the Ollama harness and do not apply. Prompt and completion token counts are not reported by Kiro, so those rows show n/a; the table below uses Kiro's own context-size figure after the reply (`context_tokens_est`, percent of a 1M window) and metered credits.
+
+**Sample size.** `claude-haiku-5.5`: 16 tasks × 4 conditions × 2 runs = 128 responses. `claude-sonnet-5.5`: 16 tasks × 4 conditions × 1 run = 64 responses. No error rows.
+
+| Model | Condition | Correct | Format rate | Context after reply (tokens, incl. Kiro overhead) | Mean credits per call | Mean wall s |
+|---|---|---|---|---|---|---|
+| haiku-5.5 | baseline | 32/32 | 1.000 | 8,718 | 0.0041 | 11.76 |
+| haiku-5.5 | cot | 32/32 | 1.000 | 8,396 | 0.0041 | 12.89 |
+| haiku-5.5 | think-twice | 32/32 | 1.000 | 10,668 | 0.0072 | 13.67 |
+| haiku-5.5 | think-twice-lite | 32/32 | 1.000 | 9,087 | 0.0061 | 14.62 |
+| sonnet-5.5 | baseline | 16/16 | 1.000 | 8,218 | 0.0644 | 10.30 |
+| sonnet-5.5 | cot | 16/16 | 1.000 | 8,270 | 0.0708 | 11.21 |
+| sonnet-5.5 | think-twice | 16/16 | 1.000 | 10,534 | 0.1291 | 13.14 |
+| sonnet-5.5 | think-twice-lite | 16/16 | 1.000 | 8,930 | 0.1125 | 12.44 |
+
+**Reading.** Both stronger models answered every task correctly in every condition, including the no-skill baseline. This task set is at ceiling for them, so the run shows no accuracy difference and cannot show whether the skill helps. It does not support a claim that the skill improves answers. The only measurable effect is cost: the full skill roughly doubled credits per call on both models (1.8× on haiku, 2.0× on sonnet versus baseline) and added about 2,000 tokens of context, and lite cost about 1.5× (haiku) and 1.7× (sonnet). The verification-language rate rose for the skill conditions (haiku: 0.156 full, 1.000 lite, versus 0.000 baseline), but that regex only detects a `Verified:` line, not a real check. Credits are metered by Kiro's plan, not API dollars.
+
+**Limits.** Harder tasks, where a stronger model fails often enough to measure a difference, would be needed to test the skill at this level. Kiro adds its own system prompt, so results describe the skill inside Kiro's agent, not as a bare system prompt. Sample sizes are small.
+
+**Tools not run.** Cursor, Antigravity and Grok Bot were not run. Cursor's CLI is not installed on the test machine and would need a Cursor sign-in. Antigravity is a Google sign-in desktop IDE with no headless mode available on the test machine. Grok Bot offers no programmatic model call from the test environment. None of them was signed in to or paid for.
