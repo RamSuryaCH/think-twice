@@ -152,6 +152,41 @@ def chat_with_retry(host, payload, retries=2):
             time.sleep(2)
 
 
+def parse_xai_response(payload):
+    """Pure parsing of an xAI Responses API payload."""
+    text = payload.get('output_text')
+    if not isinstance(text, str):
+        parts = []
+        for item in payload.get('output') or []:
+            if isinstance(item, dict) and item.get('type') == 'message':
+                for c in item.get('content') or []:
+                    if isinstance(c, dict) and c.get('type') == 'output_text':
+                        parts.append(c.get('text') or '')
+        text = ''.join(parts)
+    usage = payload.get('usage') or {}
+    return {'text': text, 'prompt_tokens': usage.get('input_tokens'),
+            'completion_tokens': usage.get('output_tokens')}
+
+
+def xai_chat(base_url, api_key, payload, timeout=600):
+    req = urllib.request.Request(base_url + '/responses', data=json.dumps(payload).encode('utf-8'),
+                                 headers={'Content-Type': 'application/json',
+                                          'Authorization': 'Bearer ' + api_key}, method='POST')
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def xai_with_retry(base_url, api_key, payload, retries=2):
+    """One attempt plus `retries` more. Re-raises the last error."""
+    for attempt in range(retries + 1):
+        try:
+            return xai_chat(base_url, api_key, payload)
+        except Exception:
+            if attempt == retries:
+                raise
+            time.sleep(2)
+
+
 def ollama_version(host):
     try:
         with urllib.request.urlopen(host + '/api/version', timeout=10) as resp:
@@ -252,6 +287,43 @@ def generate_kiro(args, base, task, condition, skill_text, skill_lite_text=None)
     }
 
 
+def generate_xai(args, base, task, condition, skill_text, skill_lite_text=None):
+    """Query xAI once (Responses API, no seed sent) and return one result row, or an error row."""
+    payload = {
+        'model': args.model,
+        'input': build_messages(condition, task, skill_text, skill_lite_text),
+        'temperature': args.temperature,
+        'max_output_tokens': args.num_predict,
+    }
+    t0 = time.perf_counter()
+    try:
+        data = xai_with_retry(args.xai_base_url, os.environ['XAI_API_KEY'], payload)
+    except Exception as e:
+        return {**base, 'error': f'{type(e).__name__}: {e}', 'timestamp': now_iso()}
+    wall = time.perf_counter() - t0
+
+    parsed = parse_xai_response(data)
+    text = parsed['text']
+    final = extract_final(text)
+    impulse = extract_first_impulse(text)
+    return {
+        **base,
+        'response': text,
+        'final_answer': final,
+        'first_impulse': impulse,
+        'correct': grade_answer(task, final),
+        'impulse_correct': grade_first_impulse(task, impulse),
+        'format_ok': final is not None,
+        'anchor_hits': anchor_hits(task, text),
+        'invented_ids': invented_identifiers(task, text),
+        'verification': has_verification(text),
+        'prompt_tokens': parsed['prompt_tokens'],
+        'completion_tokens': parsed['completion_tokens'],
+        'wall_s': round(wall, 3),
+        'timestamp': now_iso(),
+    }
+
+
 def generate(args, condition, task, run, seed, skill_text, skill_lite_text=None):
     """Query the model once and return one result row, or an error row."""
     base = {'condition': condition, 'task_id': task['id'], 'category': task.get('category'),
@@ -259,6 +331,8 @@ def generate(args, condition, task, run, seed, skill_text, skill_lite_text=None)
             'backend': args.backend}
     if args.backend == 'kiro':
         return generate_kiro(args, base, task, condition, skill_text, skill_lite_text)
+    if args.backend == 'xai':
+        return generate_xai(args, base, task, condition, skill_text, skill_lite_text)
     payload = {
         'model': args.model,
         'messages': build_messages(condition, task, skill_text, skill_lite_text),
@@ -310,11 +384,14 @@ def parse_args(argv=None):
     p.add_argument('--limit', type=int, default=None, help='use only the first N tasks')
     p.add_argument('--conditions', default=DEFAULT_CONDITIONS)
     p.add_argument('--host', default='http://localhost:11434')
-    p.add_argument('--backend', default='ollama', choices=['ollama', 'kiro'])
+    p.add_argument('--backend', default='ollama', choices=['ollama', 'kiro', 'xai'])
+    p.add_argument('--xai-base-url', default='https://api.x.ai/v1')
     p.add_argument('--kiro-bin', default='/home/box/.local/bin/kiro-cli')
     p.add_argument('--sleep', type=float, default=0,
                    help='seconds to pause before each kiro call (kiro backend only)')
     args = p.parse_args(argv)
+    if args.backend == 'xai' and not os.environ.get('XAI_API_KEY'):
+        p.error('XAI_API_KEY environment variable is required for --backend xai')
     args.seeds = [int(s) for s in args.seeds.split(',') if s.strip()]
     if len(args.seeds) < args.runs:
         p.error(f'--seeds has {len(args.seeds)} entries, need at least --runs={args.runs}')
@@ -325,6 +402,7 @@ def parse_args(argv=None):
     if 'think-twice-lite' in args.conditions and not os.path.exists(args.skill_lite):
         p.error(f'lite skill file not found: {args.skill_lite}')
     args.host = args.host.rstrip('/')
+    args.xai_base_url = args.xai_base_url.rstrip('/')
     return args
 
 
@@ -342,6 +420,8 @@ def backend_meta(args):
     """Backend-specific fields for meta.json. Kiro has no Ollama server, so its version is skipped."""
     if args.backend == 'kiro':
         return {'backend': 'kiro', 'ollama_version': None, 'kiro_version': kiro_version(args.kiro_bin)}
+    if args.backend == 'xai':
+        return {'backend': 'xai', 'ollama_version': None}
     return {'backend': 'ollama', 'ollama_version': ollama_version(args.host)}
 
 

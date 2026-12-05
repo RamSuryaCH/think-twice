@@ -58,6 +58,17 @@ On `llama3.2:3b`, both think-twice and think-twice-lite were less accurate than 
 
 The published numbers come from `llama3.2:3b` on a local Ollama server. A 3B model is a weak test. Larger models may differ. The results do not claim that either skill variant improves answers, or beats a baseline or any other skill, unless the numbers in `RESULTS.md` show it.
 
+### Run the eval with xAI Grok (optional)
+
+The harness has an optional `xai` backend that calls the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses). It is off by default and needs your own key in `XAI_API_KEY`; the key is read only from the environment.
+
+```bash
+export XAI_API_KEY=...   # your key
+python3 eval/run.py --backend xai --model grok-4.7 --runs 1 --out eval/results/xai-grok/raw.jsonl
+```
+
+The request sends the model, the messages, temperature and a max-output-token cap. It sends no seed, so repeated runs are not seed-matched. The backend is covered by offline unit tests only (`eval/test_xai_backend.py`); I have not yet run the eval against Grok, so there are no Grok results in this repository. Model names change, so check the [xAI model list](https://docs.x.ai/docs/models) first.
+
 Rerun:
 
 ```bash
