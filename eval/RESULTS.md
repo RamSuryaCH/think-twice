@@ -159,3 +159,22 @@ This run tests the same skill on stronger models without paid API spend, through
 **Limits.** Harder tasks, where a stronger model fails often enough to measure a difference, would be needed to test the skill at this level. Kiro adds its own system prompt, so results describe the skill inside Kiro's agent, not as a bare system prompt. Sample sizes are small.
 
 **Tools not run.** Cursor, Antigravity and Grok Bot were not run. Cursor's CLI is not installed on the test machine and would need a Cursor sign-in. Antigravity is a Google sign-in desktop IDE with no headless mode available on the test machine. Grok Bot offers no programmatic model call from the test environment. None of them was signed in to or paid for.
+
+## Harder task set through Kiro CLI (2026-12-05, partial)
+
+The 16-task set was at ceiling for the stronger models, so a harder 38-task set (`eval/tasks_hard.jsonl`) was written with trap answers, multi-step arithmetic and constraint puzzles. It was run through the same Kiro CLI path and grading code, one run per model. Raw rows are in `eval/results/kiro-haiku-5.5-hard/` and `eval/results/kiro-sonnet-5.5-hard/`.
+
+**Both runs are incomplete.** The sonnet run was stopped on purpose at 109 of 152 responses because it was using far more Kiro credits than planned (about 86 credits; the hard tasks produce roughly 28k tokens of context per call). The haiku run stalled at 103 of 152 and was stopped. To compare like with like, the table counts only tasks that finished in all four conditions.
+
+| Model | Condition | Correct (tasks finished in all conditions) |
+|---|---|---|
+| haiku-5.5 | baseline | 18/25 |
+| haiku-5.5 | cot | 19/25 |
+| haiku-5.5 | think-twice | 20/25 |
+| haiku-5.5 | think-twice-lite | 17/25 |
+| sonnet-5.5 | baseline | 26/27 |
+| sonnet-5.5 | cot | 24/27 |
+| sonnet-5.5 | think-twice | 27/27 |
+| sonnet-5.5 | think-twice-lite | 27/27 |
+
+**Reading.** Haiku is now below ceiling, but the conditions are within one or two answers of each other on 25 tasks, and the lite version scored lowest. Sonnet is still close to ceiling, and the full and lite skill are one answer ahead of baseline. These differences are well within noise for a single partial run. This does not show that the skill improves answers. A complete run, more repeats, or a still harder set would be needed before drawing any conclusion.
