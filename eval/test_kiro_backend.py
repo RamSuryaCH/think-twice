@@ -1,8 +1,10 @@
 """Unit tests for the Kiro backend in eval/run.py. Run: cd eval && python3 -m unittest test_kiro_backend"""
 import json
+import subprocess
 import unittest
+from unittest import mock
 
-from run import HARNESS_NOTE, build_kiro_prompt, build_messages, parse_kiro_stream
+from run import HARNESS_NOTE, build_kiro_prompt, build_messages, kiro_with_retry, parse_kiro_stream, run_kiro
 
 TASK = {'id': 't1', 'prompt': 'What is 2 + 2? End with `Final answer: <number>`'}
 SKILL = 'SKILL BODY: check the premise first.'
@@ -85,6 +87,23 @@ class ParseKiroStreamTest(unittest.TestCase):
         parsed = parse_kiro_stream('')
         self.assertEqual(parsed['text'], '')
         self.assertIsNone(parsed['status'])
+
+
+class KiroTimeoutRetryTest(unittest.TestCase):
+    def test_run_kiro_passes_timeout_to_subprocess(self):
+        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout='out', stderr='')
+        with mock.patch('run.subprocess.run', return_value=ok) as run_mock:
+            self.assertEqual(run_kiro('kiro-cli', 'm', 'p', timeout=42.5), 'out')
+        self.assertEqual(run_mock.call_args.kwargs['timeout'], 42.5)
+
+    def test_kiro_with_retry_makes_one_attempt_plus_retries_with_timeout(self):
+        with mock.patch('run.run_kiro', side_effect=RuntimeError('boom')) as run_mock, \
+                mock.patch('run.time.sleep'):
+            with self.assertRaises(RuntimeError):
+                kiro_with_retry('kiro-cli', 'm', 'p', timeout=7, retries=3)
+        self.assertEqual(run_mock.call_count, 4)
+        for call in run_mock.call_args_list:
+            self.assertEqual(call.kwargs['timeout'], 7)
 
 
 if __name__ == '__main__':

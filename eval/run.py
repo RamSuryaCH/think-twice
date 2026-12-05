@@ -205,14 +205,15 @@ def kiro_version(kiro_bin):
     return proc.stdout.strip() or None
 
 
-def run_kiro(kiro_bin, model, prompt):
-    """One kiro-cli chat call in a fresh empty directory. Returns stdout, raises on a non-zero exit."""
+def run_kiro(kiro_bin, model, prompt, timeout=600):
+    """One kiro-cli chat call in a fresh empty directory. Returns stdout, raises on a non-zero exit
+    or when the call exceeds `timeout` seconds."""
     workdir = tempfile.mkdtemp(prefix='kiro-eval-')
     try:
         proc = subprocess.run([kiro_bin, 'chat', '--no-interactive', '--output-format', 'stream-json',
                                '--trust-tools=', '--trust-workspace', '--model', model,
                                '--agent-engine', 'v3', prompt],
-                              cwd=workdir, capture_output=True, text=True, timeout=600)
+                              cwd=workdir, capture_output=True, text=True, timeout=timeout)
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
     if proc.returncode != 0:
@@ -220,11 +221,11 @@ def run_kiro(kiro_bin, model, prompt):
     return proc.stdout
 
 
-def kiro_with_retry(kiro_bin, model, prompt, retries=2):
-    """One attempt plus `retries` more. Re-raises the last error."""
+def kiro_with_retry(kiro_bin, model, prompt, timeout=600, retries=2):
+    """One attempt plus `retries` more, each limited to `timeout` seconds. Re-raises the last error."""
     for attempt in range(retries + 1):
         try:
-            return run_kiro(kiro_bin, model, prompt)
+            return run_kiro(kiro_bin, model, prompt, timeout=timeout)
         except Exception:
             if attempt == retries:
                 raise
@@ -254,7 +255,8 @@ def generate_kiro(args, base, task, condition, skill_text, skill_lite_text=None)
         time.sleep(args.sleep)
     t0 = time.perf_counter()
     try:
-        stdout = kiro_with_retry(args.kiro_bin, args.model, prompt)
+        stdout = kiro_with_retry(args.kiro_bin, args.model, prompt,
+                                 timeout=args.timeout, retries=args.retries)
     except Exception as e:
         return {**base, 'error': f'{type(e).__name__}: {e}', 'timestamp': now_iso()}
     wall = time.perf_counter() - t0
@@ -389,9 +391,17 @@ def parse_args(argv=None):
     p.add_argument('--kiro-bin', default='/home/box/.local/bin/kiro-cli')
     p.add_argument('--sleep', type=float, default=0,
                    help='seconds to pause before each kiro call (kiro backend only)')
+    p.add_argument('--timeout', type=float, default=600,
+                   help='seconds allowed for one kiro-cli call (kiro backend only)')
+    p.add_argument('--retries', type=int, default=2,
+                   help='retries after a failed kiro-cli call, so one attempt plus N more (kiro backend only)')
     args = p.parse_args(argv)
     if args.backend == 'xai' and not os.environ.get('XAI_API_KEY'):
         p.error('XAI_API_KEY environment variable is required for --backend xai')
+    if args.timeout <= 0:
+        p.error('--timeout must be greater than 0')
+    if args.retries < 0:
+        p.error('--retries must be 0 or more')
     args.seeds = [int(s) for s in args.seeds.split(',') if s.strip()]
     if len(args.seeds) < args.runs:
         p.error(f'--seeds has {len(args.seeds)} entries, need at least --runs={args.runs}')
@@ -419,7 +429,8 @@ DECODING_KEYS = ('model', 'temperature', 'num_ctx', 'num_predict')
 def backend_meta(args):
     """Backend-specific fields for meta.json. Kiro has no Ollama server, so its version is skipped."""
     if args.backend == 'kiro':
-        return {'backend': 'kiro', 'ollama_version': None, 'kiro_version': kiro_version(args.kiro_bin)}
+        return {'backend': 'kiro', 'ollama_version': None, 'kiro_version': kiro_version(args.kiro_bin),
+                'timeout': args.timeout, 'retries': args.retries}
     if args.backend == 'xai':
         return {'backend': 'xai', 'ollama_version': None}
     return {'backend': 'ollama', 'ollama_version': ollama_version(args.host)}
