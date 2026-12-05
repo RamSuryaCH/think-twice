@@ -160,21 +160,31 @@ This run tests the same skill on stronger models without paid API spend, through
 
 **Tools not run.** Cursor, Antigravity and Grok Bot were not run. Cursor's CLI is not installed on the test machine and would need a Cursor sign-in. Antigravity is a Google sign-in desktop IDE with no headless mode available on the test machine. Grok Bot offers no programmatic model call from the test environment. None of them was signed in to or paid for.
 
-## Harder task set through Kiro CLI (2026-12-05, partial)
+## Harder task set through Kiro CLI (2026-12-05)
 
-The 16-task set was at ceiling for the stronger models, so a harder 38-task set (`eval/tasks_hard.jsonl`) was written with trap answers, multi-step arithmetic and constraint puzzles. It was run through the same Kiro CLI path and grading code, one run per model. Raw rows are in `eval/results/kiro-haiku-5.5-hard/` and `eval/results/kiro-sonnet-5.5-hard/`.
+The 16-task set was at ceiling for the stronger models, so a harder 38-task set (`eval/tasks_hard.jsonl`) was written with multi-step computation, constraint puzzles, and items with a plausible wrong first answer. It was run through the same Kiro CLI path (v3 engine, no tools trusted, each call in an empty temporary directory) and the same grading code, one run per model. Raw rows and a per-model summary are in `eval/results/kiro-haiku-5.5-hard/` and `eval/results/kiro-sonnet-5.5-hard/`.
 
-**Both runs are incomplete.** The sonnet run was stopped on purpose at 109 of 152 responses because it was using far more Kiro credits than planned (about 86 credits; the hard tasks produce roughly 28k tokens of context per call). The haiku run stalled at 103 of 152 and was stopped. To compare like with like, the table counts only tasks that finished in all four conditions.
+**How it differs from the Ollama run.** Same as the 16-task Kiro run: there is no system-prompt slot, so skill text is placed at the start of the user message. Kiro adds its own agent prompt, so the prompt cannot be isolated. Temperature and seed are not controllable; those fields in `meta.json` do not apply. Kiro does not report prompt or completion token counts; the table uses Kiro's context size after the reply (`context_tokens_est`, which includes Kiro overhead) and metered credits.
 
-| Model | Condition | Correct (tasks finished in all conditions) |
-|---|---|---|
-| haiku-5.5 | baseline | 18/25 |
-| haiku-5.5 | cot | 19/25 |
-| haiku-5.5 | think-twice | 20/25 |
-| haiku-5.5 | think-twice-lite | 17/25 |
-| sonnet-5.5 | baseline | 26/27 |
-| sonnet-5.5 | cot | 24/27 |
-| sonnet-5.5 | think-twice | 27/27 |
-| sonnet-5.5 | think-twice-lite | 27/27 |
+**Sample size.** Each model: 38 tasks × 4 conditions × 1 run = 152 responses. No error rows.
 
-**Reading.** Haiku is now below ceiling, but the conditions are within one or two answers of each other on 25 tasks, and the lite version scored lowest. Sonnet is still close to ceiling, and the full and lite skill are one answer ahead of baseline. These differences are well within noise for a single partial run. This does not show that the skill improves answers. A complete run, more repeats, or a still harder set would be needed before drawing any conclusion.
+A first attempt stopped incomplete (haiku at 103 of 152 after a stall; sonnet at 109 of 152, stopped to limit credits). The missing `(task, condition)` rows were finished on 2026-12-05 without redoing completed rows. The resume used a 360-second per-call timeout and one retry. A 180-second cap would have cut off already-finished calls that took more than 300 seconds (one haiku call took 626 seconds). No resume call hit the timeout.
+
+| Model | Condition | Correct | Format rate | Context after reply (tokens, incl. Kiro overhead) | Mean credits per call | Mean wall s |
+|---|---|---|---|---|---|---|
+| haiku-5.5 | baseline | 29/38 | 1.000 | 15,121 | 0.0433 | 36.68 |
+| haiku-5.5 | cot | 31/38 | 1.000 | 13,067 | 0.0317 | 49.68 |
+| haiku-5.5 | think-twice | 32/38 | 1.000 | 17,486 | 0.0452 | 41.96 |
+| haiku-5.5 | think-twice-lite | 28/38 | 1.000 | 12,562 | 0.0261 | 27.13 |
+| sonnet-5.5 | baseline | 36/38 | 1.000 | 13,458 | 0.6506 | 44.32 |
+| sonnet-5.5 | cot | 34/38 | 1.000 | 12,602 | 0.6132 | 37.40 |
+| sonnet-5.5 | think-twice | 37/38 | 1.000 | 14,368 | 0.6985 | 38.59 |
+| sonnet-5.5 | think-twice-lite | 38/38 | 1.000 | 12,452 | 0.5725 | 32.66 |
+
+**Credits.** The official hard-set run used 5.56 credits on haiku-5.5 and 96.32 credits on sonnet-5.5, 101.88 in total on the Kiro plan. The resume itself cost about 1.33 (haiku) and 10.00 (sonnet). Credits are metered by Kiro's plan, not API dollars.
+
+**Reading.** On haiku, baseline was 29/38 (0.763), which is below ceiling. The full skill was 32/38 (0.842): it gained three tasks (`count-4`, `count-8`, `logic-6`) and lost none versus baseline. Lite was 28/38 (0.737), slightly behind baseline (it gained two of those tasks and lost `code-2`, `count-7`, and `text-4`). cot was 31/38 (0.816), close to the full skill. A three-answer gap on a single 38-task run is small and was not repeated; this does not show that the skill improves answers.
+
+On sonnet, baseline was already 36/38 (0.947). The full skill was 37/38 and lite was 38/38, one and two tasks ahead of baseline (`count-8` for both; lite also `graph-1`). cot was worse than baseline (34/38). Sonnet remains near ceiling on this set. This also does not show that the skill improves answers.
+
+**Limits.** One run and 38 tasks. No tools, so lookup and execution in the skill cannot be carried out for real. Kiro adds its own system prompt, so the results describe the skill inside Kiro's agent. First-impulse "helped" counts are subject to the same grading caveat as in the 3B write-up and are not used as evidence here.

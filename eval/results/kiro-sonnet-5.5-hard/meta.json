@@ -29,5 +29,8 @@
   "date": "2026-12-04T21:33:07+05:30",
   "skill_sha256": "028af3f0e5926be499af780bba83b8ca4c197d52a02bb2a5c5d295128aaf54ba",
   "tasks_sha256": "16ea48430c1b3d9ce9403fcdf44cc971c31ed32499c6f8882d8cd256ce10c607",
-  "skill_lite_sha256": "6e2de3f91a307191142786eca74228b6beeac21e25fd8ebb8ea658e93b7cb1c9"
+  "skill_lite_sha256": "6e2de3f91a307191142786eca74228b6beeac21e25fd8ebb8ea658e93b7cb1c9",
+  "timeout": 360.0,
+  "retries": 1,
+  "updated": "2026-12-05T12:38:18+05:30"
 }
